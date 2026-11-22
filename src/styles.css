@@ -303,6 +303,7 @@ h2 { font-size: 18px; line-height: 1.3; }
 .sync-offline .sync-dot { background: var(--c-danger); }
 .sync-connecting .sync-dot { background: var(--c-muted); }
 
-.app-footer { display: flex; justify-content: center; padding: var(--space-4) 0 var(--space-5); }
+.app-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-3); padding: var(--space-4) 0 var(--space-5); }
+.app-footer-hint { flex-basis: 100%; margin: 0; text-align: center; font-size: 13px; color: var(--c-text); } /* на голом фоне только основной цвет текста */
 .wheel-img { display: block; max-width: 100%; max-height: calc(92vh - 110px); margin: 0 auto; object-fit: contain; }
 }
