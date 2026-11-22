@@ -25,6 +25,15 @@ export function makeId(prefix) {
   return `${prefix}_${rand}`
 }
 
+// Идентификатор для сервера (uuid), создаётся в браузере: повторная отправка не создаёт дубль.
+export function uuid() {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID()
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0
+    return (c === 'x' ? r : (r & 3) | 8).toString(16)
+  })
+}
+
 export function createEntry(userId, date, overrides = {}) {
   const now = new Date().toISOString()
   return {

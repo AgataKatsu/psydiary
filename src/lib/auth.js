@@ -3,7 +3,7 @@
 import { makeId } from './entries.js'
 import { loadUsers, saveUsers } from './storage.js'
 
-export const MIN_PASSWORD_LENGTH = 5
+export const MIN_PASSWORD_LENGTH = 8
 const PBKDF2_ITERATIONS = 100000
 
 export const ERRORS = {
@@ -14,11 +14,17 @@ export const ERRORS = {
   taken: 'Этот email уже зарегистрирован. Войдите',
   wrong: 'Неверный email или пароль',
   noCrypto: 'Вход недоступен: браузер не поддерживает шифрование (откройте страницу через localhost или https)',
+  name: 'Введите имя',
+  network: 'Нет связи с сервером. Проверьте интернет и попробуйте ещё раз',
+  rate: 'Слишком много попыток. Подождите минуту',
+  unknown: 'Не удалось выполнить действие. Попробуйте ещё раз',
+  profile: 'Не удалось загрузить профиль. Попробуйте ещё раз',
+  noSession: 'Регистрация прошла, но войти не удалось. Попробуйте войти',
   noStorage: 'Браузер не разрешает сохранять данные (возможно, приватный режим). Войти не получится',
 }
 
+export const isEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
 export const normalizeEmail = (email) => String(email ?? '').trim().toLowerCase()
-const isEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
 
 const toHex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
 const fromHex = (hex) => Uint8Array.from(hex.match(/../g) ?? [], (h) => parseInt(h, 16))

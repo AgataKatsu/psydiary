@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useDiary } from './hooks/useDiary.js'
-import { useAuth } from './hooks/useAuth.js'
+import { useSession } from './hooks/useSession.js'
+import { isSupabaseConfigured } from './lib/supabase.js'
 import { addDays, formatDayTitle, todayISO } from './lib/dates.js'
 import { compareEntries } from './lib/entries.js'
 import { loadSelectedDate, saveSelectedDate } from './lib/storage.js'
@@ -14,6 +15,37 @@ import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useTheme } from './hooks/useTheme.js'
+
+// Шапка: общая для дневника клиента и заглушки психолога.
+function AppHeader({ user, onLogout, theme, setTheme, onWheel }) {
+  return (
+    <header className="app-header glass">
+      <h1>Дневник</h1>
+      <div className="app-header-actions">
+        <ThemeToggle value={theme} onChange={setTheme} />
+        {onWheel && <Button variant="outline" onClick={onWheel}>Памятка эмоций</Button>}
+        <span className="user-email" title={user.email}>{user.email}</span>
+        <Button variant="outline" onClick={onLogout}>Выйти</Button>
+      </div>
+    </header>
+  )
+}
+
+// Роль «психолог»: экран появится в следующем срезе.
+function TherapistStub({ user, onLogout }) {
+  const [theme, setTheme] = useTheme()
+  return (
+    <div className="app">
+      <AppHeader user={user} onLogout={onLogout} theme={theme} setTheme={setTheme} />
+      <Card asChild className="block mb-4 p-6">
+        <main>
+          <h2>Экран психолога</h2>
+          <p>Экран психолога появится в следующем срезе.</p>
+        </main>
+      </Card>
+    </div>
+  )
+}
 
 function DiaryScreen({ user, onLogout }) {
   const diary = useDiary(user.id)
@@ -59,17 +91,37 @@ function DiaryScreen({ user, onLogout }) {
     if (window.confirm('Удалить все записи и благодарности? Это нельзя отменить.')) diary.clearAll()
   }
 
+  // Выход: сначала дождаться отправки на сервер; что не ушло, останется в очереди до следующего входа.
+  const logout = async () => {
+    await diary.flushNow()
+    onLogout()
+  }
+
+  const header = (
+    <AppHeader user={user} onLogout={logout} theme={theme} setTheme={setTheme} onWheel={() => setWheelOpen(true)} />
+  )
+
+  if (diary.loading || diary.loadError) {
+    return (
+      <div className="app">
+        {header}
+        {diary.loadError ? (
+          <Alert variant="destructive" className="my-4">
+            <span>Не удалось загрузить</span>
+            <Button variant="outline" onClick={diary.retryLoad}>Повторить</Button>
+          </Alert>
+        ) : (
+          <Card asChild className="block mb-4 p-6">
+            <main><p className="text-muted-foreground text-[14px]">Загрузка дневника…</p></main>
+          </Card>
+        )}
+      </div>
+    )
+  }
+
   return (
     <div className="app">
-      <header className="app-header glass">
-        <h1>Дневник</h1>
-        <div className="app-header-actions">
-          <ThemeToggle value={theme} onChange={setTheme} />
-          <Button variant="outline" onClick={() => setWheelOpen(true)}>Памятка эмоций</Button>
-          <span className="user-email" title={user.email}>{user.email}</span>
-          <Button variant="outline" onClick={onLogout}>Выйти</Button>
-        </div>
-      </header>
+      {header}
 
       {!diary.storageOk && (
         <Alert variant="destructive" className="my-4">
@@ -80,7 +132,9 @@ function DiaryScreen({ user, onLogout }) {
       {diary.storageOk && diary.saveStatus === 'error' && (
         <Alert variant="destructive" className="sticky top-2 z-10 mb-4">
           <span>
-            Не удалось сохранить изменения: в браузере закончилось место. Всё, что набрано сейчас, пропадёт после закрытия страницы.
+            {isSupabaseConfigured
+              ? 'Нет связи с сервером. Изменения сохранятся, когда связь появится.'
+              : 'Не удалось сохранить изменения: в браузере закончилось место. Всё, что набрано сейчас, пропадёт после закрытия страницы.'}
           </span>
           <Button variant="outline" onClick={diary.retrySave}>Повторить</Button>
         </Alert>
@@ -149,7 +203,9 @@ function DiaryScreen({ user, onLogout }) {
 
 // Без входа дневник недоступен. key по id пользователя: состояние формы не переходит к другому пользователю.
 export default function App() {
-  const auth = useAuth()
+  const auth = useSession()
+  if (auth.loading) return null // проверка сохранённого входа, мгновение
   if (!auth.user) return <AuthScreen onLogin={auth.login} onRegister={auth.register} />
+  if (auth.user.role === 'therapist') return <TherapistStub key={auth.user.id} user={auth.user} onLogout={auth.logout} />
   return <DiaryScreen key={auth.user.id} user={auth.user} onLogout={auth.logout} />
 }

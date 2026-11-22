@@ -127,3 +127,65 @@ export function saveSelectedDate(date, today) {
     /* не критично */
   }
 }
+
+// Сессия Supabase: supabase-js получает этот адаптер, поэтому его ключ тоже живёт только здесь.
+// Если localStorage недоступен, сессия держится в памяти до закрытия страницы.
+const SB_PREFIX = 'psyDiary.sb.'
+const memory = new Map()
+export const supabaseSessionStorage = {
+  getItem(key) {
+    try {
+      const v = localStorage.getItem(SB_PREFIX + key)
+      return v ?? memory.get(key) ?? null
+    } catch {
+      return memory.get(key) ?? null
+    }
+  },
+  setItem(key, value) {
+    try {
+      localStorage.setItem(SB_PREFIX + key, value)
+      memory.delete(key)
+    } catch {
+      memory.set(key, value)
+    }
+  },
+  removeItem(key) {
+    memory.delete(key)
+    try {
+      localStorage.removeItem(SB_PREFIX + key)
+    } catch {
+      /* не критично */
+    }
+  },
+}
+
+// Очередь несохранённого на сервер (режим Supabase): psyDiary.outbox.<userId>.
+// Формат: { savedAt, upserts: { entries: [...], gratitudes: [...] }, deletes: { entries: [id], gratitudes: [id] } }.
+const OUTBOX_PREFIX = 'psyDiary.outbox.'
+
+export function loadOutbox(userId) {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(OUTBOX_PREFIX + userId))
+    if (!parsed || !parsed.upserts || !parsed.deletes) return null
+    return parsed
+  } catch {
+    return null
+  }
+}
+
+export function saveOutbox(userId, batch) {
+  try {
+    localStorage.setItem(OUTBOX_PREFIX + userId, JSON.stringify({ ...batch, savedAt: new Date().toISOString() }))
+    return true
+  } catch {
+    return false
+  }
+}
+
+export function clearOutbox(userId) {
+  try {
+    localStorage.removeItem(OUTBOX_PREFIX + userId)
+  } catch {
+    /* не критично */
+  }
+}

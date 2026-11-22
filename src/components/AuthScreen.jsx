@@ -5,13 +5,17 @@ import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { isSupabaseConfigured } from '../lib/supabase.js'
 
-// Экран гостя: вход и регистрация. Имитация: данные не защищены.
+// Экран гостя: вход и регистрация. Режим Supabase: имя и роль при регистрации; режим mock: имитация, данные не защищены.
 export default function AuthScreen({ onLogin, onRegister }) {
   const [mode, setMode] = useState('login') // 'login' | 'register'
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [repeat, setRepeat] = useState('')
+  const [name, setName] = useState('')
+  const [role, setRole] = useState('client') // 'client' | 'therapist'
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
   const isRegister = mode === 'register'
@@ -28,7 +32,7 @@ export default function AuthScreen({ onLogin, onRegister }) {
     if (busy) return
     setBusy(true)
     setError(null)
-    const message = isRegister ? await onRegister(email, password, repeat) : await onLogin(email, password)
+    const message = isRegister ? await onRegister(email, password, repeat, { name, role }) : await onLogin(email, password)
     if (message) {
       setError(message)
       setBusy(false)
@@ -59,6 +63,31 @@ export default function AuthScreen({ onLogin, onRegister }) {
                 autoFocus
               />
             </Label>
+            {isRegister && isSupabaseConfigured && (
+              <>
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-[14px] font-semibold text-muted-foreground">Ваша роль</span>
+                  <ToggleGroup
+                    type="single"
+                    value={role}
+                    onValueChange={(next) => next && setRole(next)} // выбор снять нельзя
+                    aria-label="Ваша роль"
+                  >
+                    <ToggleGroupItem value="client">Я клиент</ToggleGroupItem>
+                    <ToggleGroupItem value="therapist">Я психолог</ToggleGroupItem>
+                  </ToggleGroup>
+                </div>
+                <Label>
+                  Имя
+                  <Input
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    autoComplete="name"
+                    maxLength={100}
+                  />
+                </Label>
+              </>
+            )}
             <Label>
               Пароль
               <Input
@@ -83,7 +112,9 @@ export default function AuthScreen({ onLogin, onRegister }) {
             <Button type="submit" disabled={busy}>{isRegister ? 'Зарегистрироваться' : 'Войти'}</Button>
           </form>
           <p className="auth-note">
-            Это имитация входа для демонстрации. Данные хранятся в этом браузере и не защищены.
+            {isSupabaseConfigured
+              ? 'Дневник хранится на сервере и виден только вам. Доступ психологу вы выдаёте и отзываете сами.'
+              : 'Это имитация входа для демонстрации. Данные хранятся в этом браузере и не защищены.'}
           </p>
         </main>
       </Card>
