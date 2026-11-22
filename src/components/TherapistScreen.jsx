@@ -105,6 +105,7 @@ export default function TherapistScreen({ user, onLogout }) {
   const [openId, setOpenId] = useState(null)
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
+  const [success, setSuccess] = useState('') // имя клиента, чей код только что подключён
   const [busy, setBusy] = useState(false)
 
   const openClient = t.clients.find((c) => c.clientId === openId) ?? null
@@ -113,15 +114,29 @@ export default function TherapistScreen({ user, onLogout }) {
     if (openId && !t.loading && !openClient) setOpenId(null)
   }, [openId, openClient, t.loading])
 
+  // Сообщение об успехе пропадает при любом следующем клике или нажатии клавиши (в том числе ввод нового кода).
+  useEffect(() => {
+    if (!success) return undefined
+    const hide = () => setSuccess('')
+    document.addEventListener('pointerdown', hide)
+    document.addEventListener('keydown', hide)
+    return () => {
+      document.removeEventListener('pointerdown', hide)
+      document.removeEventListener('keydown', hide)
+    }
+  }, [success])
+
   const submit = async (e) => {
     e.preventDefault()
     if (!code.trim()) return
     setBusy(true)
     setError('')
+    setSuccess('')
     const result = await t.redeem(code)
     setBusy(false)
     if (result.error) return setError(result.error)
     setCode('')
+    setSuccess(result.name || 'Клиент')
   }
 
   return (
@@ -161,6 +176,7 @@ export default function TherapistScreen({ user, onLogout }) {
                 <Button type="submit" disabled={busy || code.trim() === ''}>Подключить</Button>
               </form>
               {error && <Alert variant="destructive" className="mt-3">{error}</Alert>}
+              {success && <Alert className="mt-3" role="status">Готово: клиент «{success}» подключён, дневник появился в списке ниже</Alert>}
             </section>
           </Card>
 
