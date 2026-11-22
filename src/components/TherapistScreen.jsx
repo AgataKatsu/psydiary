@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTherapistClients } from '../hooks/useTherapistClients.js'
 import { useClientDiary } from '../hooks/useClientDiary.js'
+import { useClientNotes } from '../hooks/useClientNotes.js'
 import { useTheme } from '../hooks/useTheme.js'
 import { addDays, formatDayTitle, todayISO } from '../lib/dates.js'
 import { compareEntries } from '../lib/entries.js'
 import WeekStrip from './WeekStrip.jsx'
 import GratitudeList from './GratitudeList.jsx'
 import EntryCard from './EntryCard.jsx'
+import TherapistNotes from './TherapistNotes.jsx'
 import SyncIndicator from './SyncIndicator.jsx'
 import ThemeToggle from './ThemeToggle.jsx'
 import { Alert } from '@/components/ui/alert'
@@ -17,6 +19,8 @@ import { Input } from '@/components/ui/input'
 // Дневник одного клиента, только чтение, обновляется по Realtime.
 function ClientDiaryView({ client, onBack }) {
   const diary = useClientDiary(client.clientId)
+  const notes = useClientNotes(client.clientId)
+  const sync = diary.sync === 'offline' || notes.sync === 'offline' ? 'offline' : diary.sync === 'live' && notes.sync === 'live' ? 'live' : 'connecting'
   const today = todayISO()
   const [selected, setSelected] = useState(today)
   const [openIds, setOpenIds] = useState(() => new Set())
@@ -36,11 +40,18 @@ function ClientDiaryView({ client, onBack }) {
   return (
     <>
       <div className="client-bar">
-        <Button variant="outline" onClick={onBack}>← К списку клиентов</Button>
+        <Button variant="outline" onClick={() => { notes.flush(); onBack() }}>← К списку клиентов</Button>
         <strong className="client-name">{client.name}</strong>
         <span className="readonly-label">Только чтение</span>
-        <SyncIndicator status={diary.sync} />
+        <SyncIndicator status={sync} />
       </div>
+
+      {notes.hasProblem && (
+        <Alert variant="destructive" className="sticky top-2 z-10 mb-4">
+          <span>Заметки не сохранены. Они сохранятся, когда связь появится.</span>
+          <Button variant="outline" onClick={notes.retry}>Повторить</Button>
+        </Alert>
+      )}
 
       {diary.loadError && (
         <Alert variant="destructive" className="mb-4">
@@ -75,7 +86,7 @@ function ClientDiaryView({ client, onBack }) {
                 ) : (
                   <div className="entries">
                     {dayEntries.map((entry) => (
-                      <EntryCard key={entry.id} entry={entry} open={openIds.has(entry.id)} onToggle={() => toggle(entry.id)} readOnly />
+                      <EntryCard key={entry.id} entry={entry} open={openIds.has(entry.id)} onToggle={() => { notes.flush(); toggle(entry.id) }} readOnly footer={<TherapistNotes entryId={entry.id} notes={notes} />} />
                     ))}
                   </div>
                 )}
@@ -94,6 +105,7 @@ export default function TherapistScreen({ user, onLogout }) {
   const [openId, setOpenId] = useState(null)
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
+  const [success, setSuccess] = useState('') // имя клиента, чей код только что подключён
   const [busy, setBusy] = useState(false)
 
   const openClient = t.clients.find((c) => c.clientId === openId) ?? null
@@ -102,15 +114,29 @@ export default function TherapistScreen({ user, onLogout }) {
     if (openId && !t.loading && !openClient) setOpenId(null)
   }, [openId, openClient, t.loading])
 
+  // Сообщение об успехе пропадает при любом следующем клике или нажатии клавиши (в том числе ввод нового кода).
+  useEffect(() => {
+    if (!success) return undefined
+    const hide = () => setSuccess('')
+    document.addEventListener('pointerdown', hide)
+    document.addEventListener('keydown', hide)
+    return () => {
+      document.removeEventListener('pointerdown', hide)
+      document.removeEventListener('keydown', hide)
+    }
+  }, [success])
+
   const submit = async (e) => {
     e.preventDefault()
     if (!code.trim()) return
     setBusy(true)
     setError('')
+    setSuccess('')
     const result = await t.redeem(code)
     setBusy(false)
     if (result.error) return setError(result.error)
     setCode('')
+    setSuccess(result.name || 'Клиент')
   }
 
   return (
@@ -150,6 +176,7 @@ export default function TherapistScreen({ user, onLogout }) {
                 <Button type="submit" disabled={busy || code.trim() === ''}>Подключить</Button>
               </form>
               {error && <Alert variant="destructive" className="mt-3">{error}</Alert>}
+              {success && <Alert className="mt-3" role="status">Готово: клиент «{success}» подключён, дневник появился в списке ниже</Alert>}
             </section>
           </Card>
 

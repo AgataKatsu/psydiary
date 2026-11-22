@@ -1,6 +1,7 @@
 // Realtime Supabase: подписки только здесь. События уважают RLS (кроме удаления: оно приходит всем подписчикам таблицы и несёт только id).
 import { supabase } from './supabase.js'
 import { entryFromRow, gratitudeFromRow } from './diaryApi.js'
+import { noteFromRow } from './notesApi.js'
 
 let channelCounter = 0
 const channelName = (base) => `${base}-${++channelCounter}`
@@ -29,6 +30,19 @@ export function subscribeDiary(onEvent, onStatus) {
     .channel(channelName('diary'))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'entries' }, handle('entry', entryFromRow))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'gratitudes' }, handle('gratitude', gratitudeFromRow))
+    .subscribe((status) => onStatus?.(toStatus(status)))
+  return () => supabase.removeChannel(channel)
+}
+
+// Заметки психолога без фильтра: удаление не фильтруется и несёт только id. RLS не присылает клиенту скрытые заметки.
+// onEvent({ type: 'upsert', note } | { type: 'remove', id }).
+export function subscribeNotes(onEvent, onStatus) {
+  const channel = supabase
+    .channel(channelName('notes'))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'therapist_notes' }, (payload) => {
+      if (payload.eventType === 'DELETE') onEvent({ type: 'remove', id: payload.old?.id })
+      else onEvent({ type: 'upsert', note: noteFromRow(payload.new) })
+    })
     .subscribe((status) => onStatus?.(toStatus(status)))
   return () => supabase.removeChannel(channel)
 }

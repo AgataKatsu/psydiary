@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useDiary } from './hooks/useDiary.js'
+import { useMyNotes } from './hooks/useMyNotes.js'
+import TherapistNoteView from './components/TherapistNoteView.jsx'
 import { useSession } from './hooks/useSession.js'
 import { isSupabaseConfigured } from './lib/supabase.js'
 import { addDays, formatDayTitle, todayISO } from './lib/dates.js'
@@ -36,6 +38,7 @@ function AppHeader({ user, onLogout, theme, setTheme, onWheel, onShare }) {
 
 function DiaryScreen({ user, onLogout }) {
   const diary = useDiary(user.id)
+  const myNotes = useMyNotes()
   const [theme, setTheme] = useTheme()
   const today = todayISO()
   const [selected, setSelected] = useState(() => loadSelectedDate(today))
@@ -169,6 +172,8 @@ function DiaryScreen({ user, onLogout }) {
                   onDelete={() => diary.deleteEntry(entry.id)}
                   saveStatus={diary.saveStatus}
                   autoFocusSituation={entry.id === focusId}
+                  noteMark={myNotes.notesFor(entry.id).length > 0}
+                  footer={<TherapistNoteView texts={myNotes.notesFor(entry.id)} />}
                 />
               ))}
             </div>
