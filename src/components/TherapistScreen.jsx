@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTherapistClients } from '../hooks/useTherapistClients.js'
 import { useClientDiary } from '../hooks/useClientDiary.js'
+import { useClientNotes } from '../hooks/useClientNotes.js'
 import { useTheme } from '../hooks/useTheme.js'
 import { addDays, formatDayTitle, todayISO } from '../lib/dates.js'
 import { compareEntries } from '../lib/entries.js'
 import WeekStrip from './WeekStrip.jsx'
 import GratitudeList from './GratitudeList.jsx'
 import EntryCard from './EntryCard.jsx'
+import TherapistNotes from './TherapistNotes.jsx'
 import SyncIndicator from './SyncIndicator.jsx'
 import ThemeToggle from './ThemeToggle.jsx'
 import { Alert } from '@/components/ui/alert'
@@ -17,6 +19,8 @@ import { Input } from '@/components/ui/input'
 // Дневник одного клиента, только чтение, обновляется по Realtime.
 function ClientDiaryView({ client, onBack }) {
   const diary = useClientDiary(client.clientId)
+  const notes = useClientNotes(client.clientId)
+  const sync = diary.sync === 'offline' || notes.sync === 'offline' ? 'offline' : diary.sync === 'live' && notes.sync === 'live' ? 'live' : 'connecting'
   const today = todayISO()
   const [selected, setSelected] = useState(today)
   const [openIds, setOpenIds] = useState(() => new Set())
@@ -36,11 +40,18 @@ function ClientDiaryView({ client, onBack }) {
   return (
     <>
       <div className="client-bar">
-        <Button variant="outline" onClick={onBack}>← К списку клиентов</Button>
+        <Button variant="outline" onClick={() => { notes.flush(); onBack() }}>← К списку клиентов</Button>
         <strong className="client-name">{client.name}</strong>
         <span className="readonly-label">Только чтение</span>
-        <SyncIndicator status={diary.sync} />
+        <SyncIndicator status={sync} />
       </div>
+
+      {notes.hasProblem && (
+        <Alert variant="destructive" className="sticky top-2 z-10 mb-4">
+          <span>Заметки не сохранены. Они сохранятся, когда связь появится.</span>
+          <Button variant="outline" onClick={notes.retry}>Повторить</Button>
+        </Alert>
+      )}
 
       {diary.loadError && (
         <Alert variant="destructive" className="mb-4">
@@ -75,7 +86,7 @@ function ClientDiaryView({ client, onBack }) {
                 ) : (
                   <div className="entries">
                     {dayEntries.map((entry) => (
-                      <EntryCard key={entry.id} entry={entry} open={openIds.has(entry.id)} onToggle={() => toggle(entry.id)} readOnly />
+                      <EntryCard key={entry.id} entry={entry} open={openIds.has(entry.id)} onToggle={() => { notes.flush(); toggle(entry.id) }} readOnly footer={<TherapistNotes entryId={entry.id} notes={notes} />} />
                     ))}
                   </div>
                 )}

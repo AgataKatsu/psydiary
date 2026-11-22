@@ -27,7 +27,7 @@ function TimeField({ value, onCommit }) {
   )
 }
 
-export default function EntryCard({ entry, open, onToggle, onChange, onDelete, saveStatus, autoFocusSituation, readOnly = false }) {
+export default function EntryCard({ entry, open, onToggle, onChange, onDelete, saveStatus, autoFocusSituation, readOnly = false, noteMark = false, footer = null }) {
   const [confirming, setConfirming] = useState(false)
   const status = getStatus(entry)
   const title = entry.situation.trim() || 'Без описания'
@@ -41,6 +41,7 @@ export default function EntryCard({ entry, open, onToggle, onChange, onDelete, s
             <span className="entry-time">{entry.time || '—:—'}</span>
             <span className={`entry-title${entry.situation.trim() ? '' : ' is-muted'}`}>{title}</span>
           </CollapsibleTrigger>
+          {noteMark && <span className="note-mark">Есть заметка психолога</span>}
           <Badge variant={status}>{STATUS_LABEL[status]}</Badge>
           <span
             className={`mark mark-${status === 'done' ? 'plus' : 'minus'}`}
@@ -88,6 +89,7 @@ export default function EntryCard({ entry, open, onToggle, onChange, onDelete, s
             </Button>
             <span className={`save-state save-${saveStatus}`} role="status">{SAVE_LABEL[saveStatus]}</span>
           </div>}
+          {footer}
         </CollapsibleContent>
       </article>
     </Collapsible>
