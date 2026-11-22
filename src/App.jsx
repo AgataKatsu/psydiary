@@ -11,39 +11,26 @@ import EntryCard from './components/EntryCard.jsx'
 import EmotionWheelDialog from './components/EmotionWheelDialog.jsx'
 import ThemeToggle from './components/ThemeToggle.jsx'
 import AuthScreen from './components/AuthScreen.jsx'
+import TherapistScreen from './components/TherapistScreen.jsx'
+import ShareDialog from './components/ShareDialog.jsx'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useTheme } from './hooks/useTheme.js'
 
 // Шапка: общая для дневника клиента и заглушки психолога.
-function AppHeader({ user, onLogout, theme, setTheme, onWheel }) {
+function AppHeader({ user, onLogout, theme, setTheme, onWheel, onShare }) {
   return (
     <header className="app-header glass">
       <h1>Дневник</h1>
       <div className="app-header-actions">
         <ThemeToggle value={theme} onChange={setTheme} />
+        {onShare && <Button variant="outline" onClick={onShare}>Поделиться</Button>}
         {onWheel && <Button variant="outline" onClick={onWheel}>Памятка эмоций</Button>}
         <span className="user-email" title={user.email}>{user.email}</span>
         <Button variant="outline" onClick={onLogout}>Выйти</Button>
       </div>
     </header>
-  )
-}
-
-// Роль «психолог»: экран появится в следующем срезе.
-function TherapistStub({ user, onLogout }) {
-  const [theme, setTheme] = useTheme()
-  return (
-    <div className="app">
-      <AppHeader user={user} onLogout={onLogout} theme={theme} setTheme={setTheme} />
-      <Card asChild className="block mb-4 p-6">
-        <main>
-          <h2>Экран психолога</h2>
-          <p>Экран психолога появится в следующем срезе.</p>
-        </main>
-      </Card>
-    </div>
   )
 }
 
@@ -55,6 +42,7 @@ function DiaryScreen({ user, onLogout }) {
   const [openIds, setOpenIds] = useState(() => new Set())
   const [focusId, setFocusId] = useState(null)
   const [wheelOpen, setWheelOpen] = useState(false)
+  const [shareOpen, setShareOpen] = useState(false)
 
   useEffect(() => saveSelectedDate(selected, today), [selected, today])
 
@@ -98,7 +86,8 @@ function DiaryScreen({ user, onLogout }) {
   }
 
   const header = (
-    <AppHeader user={user} onLogout={logout} theme={theme} setTheme={setTheme} onWheel={() => setWheelOpen(true)} />
+    <AppHeader user={user} onLogout={logout} theme={theme} setTheme={setTheme} onWheel={() => setWheelOpen(true)}
+      onShare={isSupabaseConfigured ? () => setShareOpen(true) : undefined} />
   )
 
   if (diary.loading || diary.loadError) {
@@ -197,6 +186,7 @@ function DiaryScreen({ user, onLogout }) {
       </footer>
 
       <EmotionWheelDialog open={wheelOpen} onClose={() => setWheelOpen(false)} />
+      {isSupabaseConfigured && <ShareDialog open={shareOpen} onClose={() => setShareOpen(false)} />}
     </div>
   )
 }
@@ -206,6 +196,6 @@ export default function App() {
   const auth = useSession()
   if (auth.loading) return null // проверка сохранённого входа, мгновение
   if (!auth.user) return <AuthScreen onLogin={auth.login} onRegister={auth.register} />
-  if (auth.user.role === 'therapist') return <TherapistStub key={auth.user.id} user={auth.user} onLogout={auth.logout} />
+  if (auth.user.role === 'therapist') return <TherapistScreen key={auth.user.id} user={auth.user} onLogout={auth.logout} />
   return <DiaryScreen key={auth.user.id} user={auth.user} onLogout={auth.logout} />
 }

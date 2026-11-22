@@ -111,3 +111,14 @@ export function sendBatchKeepalive(batch) {
     }
   }
 }
+
+// Психолог: дневник одного клиента (только чтение; RLS пускает при активном доступе).
+export async function loadClientDiary(clientId) {
+  const [entries, gratitudes] = await Promise.all([
+    supabase.from('entries').select('*').eq('user_id', clientId).order('created_at').limit(5000),
+    supabase.from('gratitudes').select('*').eq('user_id', clientId).order('created_at').limit(5000),
+  ])
+  if (entries.error) throw entries.error
+  if (gratitudes.error) throw gratitudes.error
+  return { entries: entries.data.map(entryFromRow), gratitudes: gratitudes.data.map(gratitudeFromRow) }
+}
