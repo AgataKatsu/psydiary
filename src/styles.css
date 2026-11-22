@@ -118,6 +118,7 @@
   --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --content-width: 860px;
   --auth-width: 420px;
+  --touch-min: 44px; /* DESIGN.md: touch-target-min */
 
   /* Тени (сине-фиолетовые) */
   --shadow-1: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 1px 2px rgba(39, 42, 61, 0.06), 0 8px 24px rgba(39, 42, 61, 0.1);
@@ -184,21 +185,28 @@
 }
 
 * { box-sizing: border-box; }
-html { background: var(--bg-top); }
+html { background: var(--bg-top); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body {
   margin: 0;
   min-height: 100vh;
+  min-height: 100dvh; /* в Safari высота меняется вместе с адресной строкой */
+  color: var(--c-text);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.45;
+}
+/* Фон закреплён за окном. В iOS Safari background-attachment: fixed не работает, поэтому фон лежит на закреплённом слое под содержимым */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
   background:
     radial-gradient(ellipse 45% 40% at 8% 6%, var(--bg-spot-1), transparent 70%),
     radial-gradient(ellipse 40% 38% at 96% 38%, var(--bg-spot-2), transparent 70%),
     radial-gradient(ellipse 45% 40% at 6% 92%, var(--bg-spot-3), transparent 70%),
     radial-gradient(ellipse 40% 36% at 88% 100%, var(--bg-spot-1), transparent 70%),
-    linear-gradient(180deg, var(--bg-top), var(--bg-bottom)) fixed;
-  background-attachment: fixed;
-  color: var(--c-text);
-  font-family: var(--font);
-  font-size: 16px;
-  line-height: 1.45;
+    linear-gradient(180deg, var(--bg-top), var(--bg-bottom));
 }
 h1, h2 { margin: 0; font-weight: 600; } /* DESIGN.md: только 400 и 600; сброс Tailwind обнуляет жирность заголовков */
 input[type='time']::-webkit-datetime-edit-fields-wrapper { padding-block: 1px; } /* сброс Tailwind убирает вертикальный отступ у поля времени (Chrome/Safari) */
@@ -305,5 +313,42 @@ h2 { font-size: 18px; line-height: 1.3; }
 
 .app-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-3); padding: var(--space-4) 0 var(--space-5); }
 .app-footer-hint { flex-basis: 100%; margin: 0; text-align: center; font-size: 13px; color: var(--c-text); } /* на голом фоне только основной цвет текста */
-.wheel-img { display: block; max-width: 100%; max-height: calc(92vh - 110px); margin: 0 auto; object-fit: contain; }
+.wheel-img { display: block; max-width: 100%; max-height: calc(92vh - 110px); max-height: calc(92dvh - 110px); margin: 0 auto; object-fit: contain; }
+/* Телефон (DESIGN.md, Layout, «Телефон»). Цели касания: на сенсорных устройствах, в том числе в альбомной ориентации. */
+@media (pointer: coarse) {
+  [data-slot='button'], [data-slot='input'], [data-slot='toggle-group-item'], .entry-toggle { min-height: var(--touch-min); }
+  [data-slot='button'] { min-width: var(--touch-min); }
+}
+
+/* Раскладка до 640 px. !important в слое legacy сильнее утилит Tailwind (у важных правил порядок слоёв обратный), поэтому классы компонентов не трогаем */
+@media (max-width: 640px) {
+  .block, .auth-card { padding: var(--space-4) !important; }
+  .auth { padding-inline: 0; }
+
+  /* Шапка: «Дневник» и «Выйти»; email; тема; «Поделиться» и «Памятка» на равные доли */
+  .app-header { flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+  .app-header-actions { display: contents; }
+  .app-header h1 { flex: 1; }
+  .hdr-logout { order: 1; }
+  .user-email { order: 2; flex-basis: 100%; max-width: none; }
+  .hdr-theme { order: 3; flex-basis: 100%; }
+  .hdr-theme [data-slot='toggle-group-item'] { flex: 1; }
+  .hdr-act { order: 4; flex: 1 1 0; }
+
+  /* Неделя: «←, подпись, →» и «Сегодня» отдельной строкой */
+  .week-nav { flex-wrap: wrap; }
+  .week-label { min-width: 0; flex: 1; }
+  .week-today { margin-left: 0; flex-basis: 100%; }
+  [data-slot='tabs-list'] { gap: var(--space-1) !important; } /* day-tile-gap-mobile */
+  .day { padding-inline: 0 !important; }
+  .day-flag { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* слово «сегодня» остаётся для читалок */
+
+  /* Запись: сверху время и текст, ниже тег, «+/−» и «Удалить» */
+  .entry-toggle { flex: 1 1 100%; }
+  .entry-actions { flex-wrap: wrap; }
+
+  .app-footer { flex-direction: column; align-items: stretch; }
+  .app-footer > [data-slot='button'] { width: 100%; }
+  .client-bar { gap: var(--space-2) var(--space-3); }
+}
 }

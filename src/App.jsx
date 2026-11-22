@@ -27,11 +27,11 @@ function AppHeader({ user, onLogout, theme, setTheme, onWheel, onShare }) {
     <header className="app-header glass">
       <h1>Дневник</h1>
       <div className="app-header-actions">
-        <ThemeToggle value={theme} onChange={setTheme} />
-        {onShare && <Button variant="outline" onClick={onShare}>Поделиться</Button>}
-        {onWheel && <Button variant="outline" onClick={onWheel}>Памятка эмоций</Button>}
+        <ThemeToggle value={theme} onChange={setTheme} className="hdr-theme" />
+        {onShare && <Button variant="outline" className="hdr-act" onClick={onShare}>Поделиться</Button>}
+        {onWheel && <Button variant="outline" className="hdr-act" onClick={onWheel}>Памятка эмоций</Button>}
         <span className="user-email" title={user.email}>{user.email}</span>
-        <Button variant="outline" onClick={onLogout}>Выйти</Button>
+        <Button variant="outline" className="hdr-logout" onClick={onLogout}>Выйти</Button>
       </div>
     </header>
   )
