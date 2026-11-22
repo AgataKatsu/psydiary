@@ -144,9 +144,9 @@ export default function TherapistScreen({ user, onLogout }) {
       <header className="app-header glass">
         <h1>Дневник</h1>
         <div className="app-header-actions">
-          <ThemeToggle value={theme} onChange={setTheme} />
+          <ThemeToggle value={theme} onChange={setTheme} className="hdr-theme" />
           <span className="user-email" title={user.email}>{user.email}</span>
-          <Button variant="outline" onClick={onLogout}>Выйти</Button>
+          <Button variant="outline" className="hdr-logout" onClick={onLogout}>Выйти</Button>
         </div>
       </header>
 
