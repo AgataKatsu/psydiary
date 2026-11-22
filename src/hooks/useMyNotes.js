@@ -69,5 +69,6 @@ export function useMyNotes() {
     return map
   }, [notes])
 
-  return { notesFor: (entryId) => byEntry.get(entryId) ?? [] }
+  // notes: открытые заметки списком (для экспорта в файл).
+  return { notesFor: (entryId) => byEntry.get(entryId) ?? [], notes }
 }

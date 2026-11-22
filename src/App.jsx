@@ -6,6 +6,7 @@ import { useSession } from './hooks/useSession.js'
 import { isSupabaseConfigured } from './lib/supabase.js'
 import { addDays, formatDayTitle, todayISO } from './lib/dates.js'
 import { compareEntries } from './lib/entries.js'
+import { buildExport, downloadExport } from './lib/exportData.js'
 import { loadSelectedDate, saveSelectedDate } from './lib/storage.js'
 import WeekStrip from './components/WeekStrip.jsx'
 import GratitudeList from './components/GratitudeList.jsx'
@@ -81,6 +82,17 @@ function DiaryScreen({ user, onLogout }) {
   const clearAll = () => {
     if (window.confirm('Удалить все записи и благодарности? Это нельзя отменить.')) diary.clearAll()
   }
+
+  // Экспорт: из того, что уже в памяти (включая ещё не отправленные правки), без запросов к серверу.
+  const exportDiary = () =>
+    downloadExport(
+      buildExport({
+        entries: diary.entries,
+        gratitudes: diary.gratitudes,
+        notes: myNotes.notes,
+        source: isSupabaseConfigured ? 'supabase' : 'mock',
+      }),
+    )
 
   // Выход: сначала дождаться отправки на сервер; что не ушло, останется в очереди до следующего входа.
   const logout = async () => {
@@ -183,11 +195,13 @@ function DiaryScreen({ user, onLogout }) {
       </main>
 
       <footer className="app-footer">
+        <Button variant="outline" onClick={exportDiary} disabled={isDiaryEmpty}>Скачать копию (JSON)</Button>
         {isDiaryEmpty ? (
           <Button variant="outline" onClick={diary.loadDemo}>Загрузить демо-данные</Button>
         ) : (
           <Button variant="ghost" size="link" className="text-foreground enabled:hover:text-foreground enabled:hover:underline" onClick={clearAll}>Очистить всё</Button>
         )}
+        <p className="app-footer-hint">Файл не зашифрован: храните его так же бережно, как сам дневник.</p>
       </footer>
 
       <EmotionWheelDialog open={wheelOpen} onClose={() => setWheelOpen(false)} />
