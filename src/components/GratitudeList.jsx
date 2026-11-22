@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 
-export default function GratitudeList({ items, onAdd, onDelete }) {
+export default function GratitudeList({ items, onAdd, onDelete, readOnly = false }) {
   const [text, setText] = useState('')
 
   const submit = (e) => {
@@ -25,19 +25,21 @@ export default function GratitudeList({ items, onAdd, onDelete }) {
             {items.map((g) => (
               <li key={g.id}>
                 <span>{g.text}</span>
-                <Button
-                  variant="ghost"
-                  size="link"
-                  onClick={() => onDelete(g.id)}
-                  aria-label={`Удалить благодарность: ${g.text}`}
-                >
-                  ✕
-                </Button>
+                {!readOnly && (
+                  <Button
+                    variant="ghost"
+                    size="link"
+                    onClick={() => onDelete(g.id)}
+                    aria-label={`Удалить благодарность: ${g.text}`}
+                  >
+                    ✕
+                  </Button>
+                )}
               </li>
             ))}
           </ul>
         )}
-        <form className="gratitude-form" onSubmit={submit}>
+        {!readOnly && <form className="gratitude-form" onSubmit={submit}>
           <Input
             type="text"
             value={text}
@@ -46,7 +48,7 @@ export default function GratitudeList({ items, onAdd, onDelete }) {
             aria-label="Новая благодарность"
           />
           <Button type="submit" variant="outline" disabled={text.trim() === ''}>Добавить</Button>
-        </form>
+        </form>}
       </section>
     </Card>
   )

@@ -278,6 +278,24 @@ h2 { font-size: 18px; line-height: 1.3; }
 .auth-form { display: flex; flex-direction: column; gap: var(--space-3); }
 .auth-note { margin: 0; font-size: 14px; line-height: 1.4; color: var(--c-muted); }
 
+/* Доступ психолога: окно «Поделиться», экран психолога, индикатор Realtime (DESIGN.md, «Доступ психолога») */
+.share-body { display: flex; flex-direction: column; gap: var(--space-3); }
+.share-note, .share-hint { margin: 0; font-size: 14px; line-height: 1.4; color: var(--c-muted); }
+.share-sub { margin: var(--space-2) 0 0; font-size: 14px; font-weight: 600; color: var(--c-muted); }
+.share-code-box { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.share-code { flex: 1; min-width: 12em; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.share-code-box .share-hint { flex-basis: 100%; }
+.share-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.share-row { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; padding: var(--space-2) var(--space-3); background: var(--glass-subtle); border: 1px solid var(--c-border-soft); border-radius: var(--r-md); }
+.share-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.client-bar { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-4); }
+.client-name { font-size: 18px; font-weight: 600; }
+.readonly-label { font-size: 13px; color: var(--c-muted); }
+.sync { margin-left: auto; display: inline-flex; align-items: center; gap: var(--space-2); font-size: 13px; color: var(--c-muted); }
+.sync-dot { width: 8px; height: 8px; border-radius: var(--r-full); background: var(--c-accent); }
+.sync-offline .sync-dot { background: var(--c-danger); }
+.sync-connecting .sync-dot { background: var(--c-muted); }
+
 .app-footer { display: flex; justify-content: center; padding: var(--space-4) 0 var(--space-5); }
 .wheel-img { display: block; max-width: 100%; max-height: calc(92vh - 110px); margin: 0 auto; object-fit: contain; }
 }

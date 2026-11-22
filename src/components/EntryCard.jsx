@@ -27,7 +27,7 @@ function TimeField({ value, onCommit }) {
   )
 }
 
-export default function EntryCard({ entry, open, onToggle, onChange, onDelete, saveStatus, autoFocusSituation }) {
+export default function EntryCard({ entry, open, onToggle, onChange, onDelete, saveStatus, autoFocusSituation, readOnly = false }) {
   const [confirming, setConfirming] = useState(false)
   const status = getStatus(entry)
   const title = entry.situation.trim() || 'Без описания'
@@ -49,7 +49,7 @@ export default function EntryCard({ entry, open, onToggle, onChange, onDelete, s
           >
             {status === 'done' ? '+' : '−'}
           </span>
-          {confirming ? (
+          {readOnly ? null : confirming ? (
             <span className="confirm" role="alertdialog" aria-label="Подтверждение удаления">
               Удалить запись?
               <Button variant="destructive" onClick={onDelete}>Удалить</Button>
@@ -65,7 +65,7 @@ export default function EntryCard({ entry, open, onToggle, onChange, onDelete, s
         <CollapsibleContent className="entry-body">
           <Label>
             <span>Время</span>
-            <TimeField value={entry.time} onCommit={(time) => onChange({ time })} />
+            {readOnly ? <span className="entry-time">{entry.time}</span> : <TimeField value={entry.time} onCommit={(time) => onChange({ time })} />}
           </Label>
           {TEXT_FIELDS.map((f) => (
             <Label key={f.key}>
@@ -74,11 +74,12 @@ export default function EntryCard({ entry, open, onToggle, onChange, onDelete, s
                 rows={2}
                 autoFocus={autoFocusSituation && f.key === 'situation'}
                 value={entry[f.key]}
-                onChange={(e) => onChange({ [f.key]: e.target.value })}
+                readOnly={readOnly}
+                onChange={readOnly ? undefined : (e) => onChange({ [f.key]: e.target.value })}
               />
             </Label>
           ))}
-          <div className="entry-actions">
+          {readOnly ? null : <div className="entry-actions">
             <Button
               variant="outline"
               onClick={() => onChange({ statusOverride: status === 'done' ? 'not_done' : 'done' })}
@@ -86,7 +87,7 @@ export default function EntryCard({ entry, open, onToggle, onChange, onDelete, s
               {status === 'done' ? 'Отметить незаполненной' : 'Отметить заполненной'}
             </Button>
             <span className={`save-state save-${saveStatus}`} role="status">{SAVE_LABEL[saveStatus]}</span>
-          </div>
+          </div>}
         </CollapsibleContent>
       </article>
     </Collapsible>
