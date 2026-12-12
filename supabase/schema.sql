@@ -90,7 +90,7 @@ create index if not exists share_attempts_user_idx on public.share_attempts (use
 -- =========================================================
 
 create or replace function public.set_updated_at()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql set search_path = '' as $$
 begin
   new.updated_at = now();
   return new;
@@ -315,6 +315,9 @@ create policy notes_delete on public.therapist_notes for delete to authenticated
   using (therapist_id = (select auth.uid()) and public.is_active_therapist_of(client_id));
 
 -- Функции: вызывать может только вошедший пользователь (не anon)
+-- Функции триггеров вызывать напрямую незачем (на срабатывание триггеров это право не влияет)
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
+revoke execute on function public.therapist_notes_fill_client() from public, anon, authenticated;
 revoke execute on function public.create_share_code() from public, anon;
 revoke execute on function public.redeem_share(text) from public, anon;
 revoke execute on function public.revoke_share(uuid) from public, anon;
