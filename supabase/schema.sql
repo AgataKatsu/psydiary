@@ -77,6 +77,14 @@ create table if not exists public.therapist_notes (
 create index if not exists therapist_notes_entry_idx on public.therapist_notes (entry_id);
 create index if not exists therapist_notes_client_idx on public.therapist_notes (client_id);
 
+-- Неудачные вводы кода приглашения (для ограничения частоты). Прав на таблицу не выдаётся никому:
+-- пишет и читает её только функция redeem_share.
+create table if not exists public.share_attempts (
+  user_id      uuid not null references auth.users (id) on delete cascade,
+  attempted_at timestamptz not null default now()
+);
+create index if not exists share_attempts_user_idx on public.share_attempts (user_id, attempted_at);
+
 -- =========================================================
 -- 2. Вспомогательные функции и триггеры
 -- =========================================================
@@ -177,7 +185,9 @@ begin
   return jsonb_build_object('code', substr(v_raw, 1, 5) || '-' || substr(v_raw, 6, 5), 'expires_at', v_exp);
 end $$;
 
--- Психолог вводит код: связь становится активной
+-- Психолог вводит код: связь становится активной.
+-- Не больше 10 неверных кодов за 15 минут. Отказ по коду возвращается как {"error": ...}, а не исключением:
+-- исключение откатило бы и запись о попытке.
 create or replace function public.redeem_share(p_code text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
@@ -188,12 +198,19 @@ begin
   if auth.uid() is null or public.my_role() is distinct from 'therapist' then
     raise exception 'not_therapist';
   end if;
+  -- параллельные запросы одного пользователя идут по очереди, иначе они обошли бы счётчик
+  perform pg_advisory_xact_lock(hashtext(auth.uid()::text));
+  delete from public.share_attempts where user_id = auth.uid() and attempted_at < now() - interval '15 minutes';
+  if (select count(*) from public.share_attempts where user_id = auth.uid()) >= 10 then
+    return jsonb_build_object('error', 'too_many_attempts');
+  end if;
   v_hash := encode(extensions.digest(upper(regexp_replace(coalesce(p_code, ''), '[^A-Za-z0-9]', '', 'g')), 'sha256'), 'hex');
   select * into v_share from public.shares
    where code_hash = v_hash and status = 'pending' and expires_at > now()
    for update;
   if not found then
-    raise exception 'invalid_code';
+    insert into public.share_attempts (user_id) values (auth.uid());
+    return jsonb_build_object('error', 'invalid_code');
   end if;
   if exists (select 1 from public.shares s
               where s.client_id = v_share.client_id and s.therapist_id = auth.uid() and s.status = 'active') then
@@ -219,7 +236,7 @@ end $$;
 -- 4. Права и RLS: по умолчанию доступа нет
 -- =========================================================
 
-revoke all on public.profiles, public.entries, public.gratitudes, public.shares, public.therapist_notes from anon, authenticated;
+revoke all on public.profiles, public.entries, public.gratitudes, public.shares, public.therapist_notes, public.share_attempts from anon, authenticated;
 
 grant select on public.profiles to authenticated;
 grant update (display_name) on public.profiles to authenticated;      -- роль менять нельзя
@@ -234,6 +251,7 @@ alter table public.entries         enable row level security;
 alter table public.gratitudes      enable row level security;
 alter table public.shares          enable row level security;
 alter table public.therapist_notes enable row level security;
+alter table public.share_attempts  enable row level security; -- политик нет: прямого доступа нет
 
 -- Профили: свой и тех, с кем есть активная связь
 drop policy if exists profiles_select on public.profiles;
