@@ -7,4 +7,5 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: { alias: { '@': path.resolve(import.meta.dirname, './src') } },
   server: { port: 5173, host: 'localhost' },
+  test: { include: ['src/**/*.test.js'] }, // сценарии из e2e/ запускает Playwright
 })

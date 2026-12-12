@@ -1,0 +1,7 @@
+// Публикация готовой папки dist на Cloudflare (статические файлы, без кода на сервере).
+// public/_headers попадает в dist и задаёт заголовки безопасности.
+{
+  "name": "billowing-glade-bf65",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./dist" }
+}

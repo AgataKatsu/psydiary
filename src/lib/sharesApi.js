@@ -8,6 +8,7 @@ const SHARE_ERRORS = {
   not_client: 'Код приглашения создаёт только клиент',
   not_therapist: 'Код приглашения вводит только психолог',
   share_not_found: 'Доступ не найден или уже отозван',
+  too_many_attempts: 'Слишком много неверных кодов. Попробуйте через 15 минут',
 }
 export function shareErrorText(error) {
   const msg = String(error?.message ?? '')
@@ -27,6 +28,7 @@ export async function createShareCode() {
 export async function redeemShare(code) {
   const { data, error } = await supabase.rpc('redeem_share', { p_code: code })
   if (error) return { error: shareErrorText(error) }
+  if (data.error) return { error: shareErrorText({ message: data.error }) } // неверный код или лимит попыток
   return { clientId: data.client_id, name: data.display_name }
 }
 
